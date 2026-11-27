@@ -42,7 +42,9 @@ const SNAPSHOT_HYDRATION_LONG_STOP_GUARD_MS = 5 * 60 * 1000;
 const COLLECTION_SORT_ORDER_BY_WORKSPACE_SORTING = {
   default: 'default',
   alphabetical: 'alphabetical',
-  reverseAlphabetical: 'reverseAlphabetical'
+  reverseAlphabetical: 'reverseAlphabetical',
+  lastModifiedDesc: 'lastModifiedDesc',
+  lastModifiedAsc: 'lastModifiedAsc'
 };
 
 const normalizeCollectionSortOrder = (sorting) => {

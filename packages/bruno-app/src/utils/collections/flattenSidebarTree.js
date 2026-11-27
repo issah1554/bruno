@@ -1,18 +1,15 @@
-import { isItemAFolder, isItemARequest, isCollectionItemCollapsed } from './index';
+import { isItemAFolder, isItemARequest, isCollectionItemCollapsed, sortCollectionItemsByOrder } from './index';
 import { collectionSlug } from './collectionSlug';
-import { sortByNameThenSequence } from 'utils/common/index';
 import {
   doesRequestMatchSearchText,
   doesFolderHaveItemsMatchSearchText,
   doesCollectionHaveItemsMatchingSearchText
 } from './search';
 
-const groupCollectionItems = (collectionItems) => {
+const groupCollectionItems = (collectionItems, sortOrder = 'default') => {
   const folders = [];
   const apps = [];
   const requests = [];
-
-  const sortBySeq = (items) => [...items].sort((a, b) => a.seq - b.seq);
 
   for (const item of collectionItems) {
     if (!item || item.isTransient) continue;
@@ -27,9 +24,9 @@ const groupCollectionItems = (collectionItems) => {
   }
 
   return {
-    folders: sortByNameThenSequence(folders),
-    apps: sortBySeq(apps),
-    requests: sortBySeq(requests)
+    folders: sortCollectionItemsByOrder(folders, sortOrder, { isFolders: true }),
+    apps: sortCollectionItemsByOrder(apps, sortOrder),
+    requests: sortCollectionItemsByOrder(requests, sortOrder)
   };
 };
 
@@ -40,7 +37,7 @@ const groupCollectionItems = (collectionItems) => {
  */
 const walkChildren = (
   collectionContext,
-  { collectionItems = [], depth, parentName, ancestorPath = [] }
+  { collectionItems = [], depth, parentName, parentUid = null, inheritedSortOrder = null, ancestorPath = [] }
 ) => {
   const {
     collectionUid,
@@ -48,6 +45,8 @@ const walkChildren = (
     collectionId,
     hasSearch,
     searchText,
+    collectionSortOrder,
+    itemSortOrders,
     appendRow,
     addItemToIndex
   } = collectionContext;
@@ -59,7 +58,8 @@ const walkChildren = (
 
   let visibleChildCount = 0;
 
-  const { folders, apps, requests } = groupCollectionItems(collectionItems);
+  const effectiveSortOrder = (parentUid && itemSortOrders?.[parentUid]) || inheritedSortOrder || collectionSortOrder || 'default';
+  const { folders, apps, requests } = groupCollectionItems(collectionItems, effectiveSortOrder);
 
   for (const folder of folders) {
     if (hasSearch && !doesFolderHaveItemsMatchSearchText(folder, searchText)) {
@@ -91,6 +91,8 @@ const walkChildren = (
       collectionItems: folder.items,
       depth: depth + 1,
       parentName: folder.name || null,
+      parentUid: folder.uid,
+      inheritedSortOrder: effectiveSortOrder,
       ancestorPath: [...ancestorPath, folder.uid]
     });
 
@@ -182,6 +184,8 @@ const flattenCollection = ({
   collection,
   hasSearch,
   searchText,
+  collectionSortOrder,
+  itemSortOrders,
   appendRow,
   addItemToIndex,
   addCollectionToIndex
@@ -221,6 +225,8 @@ const flattenCollection = ({
     collectionId,
     hasSearch,
     searchText,
+    collectionSortOrder,
+    itemSortOrders,
     appendRow,
     addItemToIndex
   };
@@ -228,7 +234,8 @@ const flattenCollection = ({
   const visibleChildCount = walkChildren(collectionContext, {
     collectionItems: collection.items,
     depth: 1,
-    parentName: null
+    parentName: null,
+    parentUid: collection.uid
   });
 
   // Append the collection-root empty-state CTA row.
@@ -265,7 +272,7 @@ const flattenCollection = ({
  * }}
  */
 export const flattenSidebarTree = (sidebarEntries = [], options = {}) => {
-  const { searchText = '' } = options;
+  const { searchText = '', collectionSortOrder = 'default', itemSortOrders = {} } = options;
   const hasSearch = Boolean(searchText.trim());
 
   const rows = [];
@@ -315,6 +322,8 @@ export const flattenSidebarTree = (sidebarEntries = [], options = {}) => {
       collection: entry.collection,
       hasSearch,
       searchText,
+      collectionSortOrder,
+      itemSortOrders,
       appendRow,
       addItemToIndex,
       addCollectionToIndex

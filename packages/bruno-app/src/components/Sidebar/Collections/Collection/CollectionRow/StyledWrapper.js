@@ -46,6 +46,18 @@ const Wrapper = styled.div`
       transition: ${(props) => props.theme.dragAndDrop.transition};
     }
 
+    .sidebar-time-ago {
+      transform: translateX(26px);
+      transition: transform 150ms ease;
+    }
+
+    &:hover .sidebar-time-ago,
+    &:focus-within .sidebar-time-ago,
+    &.collection-keyboard-focused .sidebar-time-ago,
+    &:has([aria-expanded='true']) .sidebar-time-ago {
+      transform: translateX(0);
+    }
+
   }
 
   #sidebar-collection-name {

@@ -4,6 +4,7 @@ import {
   transformRequestToSaveToFilesystem,
   getCollectionItemCounts,
   getRequestCountsByMethodInCollection,
+  sortCollectionItemsByOrder,
   countInvalidItems,
   getVariableScope,
   isVariableSecret,
@@ -228,6 +229,22 @@ describe('getRequestCountsByMethodInCollection', () => {
   it('returns empty array for empty or missing collection', () => {
     expect(getRequestCountsByMethodInCollection({ items: [] })).toEqual([]);
     expect(getRequestCountsByMethodInCollection(null)).toEqual([]);
+  });
+});
+
+describe('sortCollectionItemsByOrder', () => {
+  it('sorts items alphabetically, reverse-alphabetically, and by lastModified', () => {
+    const items = [
+      { uid: '1', name: 'Beta', seq: 1, updatedAt: 100 },
+      { uid: '2', name: 'Alpha', seq: 3, updatedAt: 300 },
+      { uid: '3', name: 'Gamma', seq: 2, updatedAt: 200 }
+    ];
+
+    expect(sortCollectionItemsByOrder(items, 'alphabetical').map((i) => i.name)).toEqual(['Alpha', 'Beta', 'Gamma']);
+    expect(sortCollectionItemsByOrder(items, 'reverseAlphabetical').map((i) => i.name)).toEqual(['Gamma', 'Beta', 'Alpha']);
+    expect(sortCollectionItemsByOrder(items, 'lastModifiedDesc').map((i) => i.name)).toEqual(['Alpha', 'Gamma', 'Beta']);
+    expect(sortCollectionItemsByOrder(items, 'lastModifiedAsc').map((i) => i.name)).toEqual(['Beta', 'Gamma', 'Alpha']);
+    expect(sortCollectionItemsByOrder(items, 'default').map((i) => i.name)).toEqual(['Beta', 'Gamma', 'Alpha']);
   });
 });
 

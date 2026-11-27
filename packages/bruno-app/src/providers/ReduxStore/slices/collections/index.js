@@ -200,6 +200,7 @@ const mergeRootWithPreservedUids = (existingRoot, newRoot) =>
 const initialState = {
   collections: [],
   collectionSortOrder: 'default',
+  itemSortOrders: {},
   activeConnections: [],
   selectedSidebarUids: [],
   lastClickedSidebarUid: null,
@@ -367,6 +368,15 @@ export const collectionsSlice = createSlice({
         case 'reverseAlphabetical':
           state.collections = state.collections.sort((a, b) => -collator.compare(a.name, b.name));
           break;
+      }
+    },
+    setItemSortOrder: (state, action) => {
+      const { uid, order } = action.payload;
+      if (!uid) return;
+      if (!order || order === 'inherit') {
+        delete state.itemSortOrders[uid];
+      } else {
+        state.itemSortOrders[uid] = order;
       }
     },
     moveCollection: (state, action) => {
@@ -4342,6 +4352,7 @@ export const {
   renameCollection,
   removeCollection,
   sortCollections,
+  setItemSortOrder,
   updateLastAction,
   updateSettingsSelectedTab,
   updatedFolderSettingsSelectedTab,

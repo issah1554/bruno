@@ -104,11 +104,20 @@ const Wrapper = styled.div`
       overflow: hidden;
     }
 
+    .sidebar-time-ago {
+      transform: translateX(26px);
+      transition: transform 150ms ease;
+    }
+
     /* Single source of truth for hover/focus states: background and menu icon visibility */
     &:hover,
     &.item-hovered,
-    &.item-keyboard-focused {
+    &.item-keyboard-focused,
+    &:has([aria-expanded='true']) {
       background: ${(props) => props.theme.sidebar.collection.item.hoverBg};
+      .sidebar-time-ago {
+        transform: translateX(0);
+      }
       .menu-icon,
       .collection-item-menu-icon {
         visibility: visible;

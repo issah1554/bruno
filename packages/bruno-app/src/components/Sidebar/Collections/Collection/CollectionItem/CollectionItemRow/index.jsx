@@ -19,7 +19,8 @@ import {
   IconInfoCircle,
   IconTerminal2,
   IconAppWindow,
-  IconEyeOff
+  IconEyeOff,
+  IconArrowsSort
 } from '@tabler/icons';
 import { useSelector, useDispatch, useStore } from 'react-redux';
 import { addTab, focusTab, makeTabPermanent } from 'providers/ReduxStore/slices/tabs';
@@ -51,7 +52,8 @@ import {
   getTabUidForItem as getTabUidForItemSelector,
   isTabForItemActive as isTabForItemActiveSelector
 } from 'src/selectors/tab';
-import { selectCollectionByUid } from 'src/selectors/collections';
+import { selectCollectionByUid, selectItemSortOrders } from 'src/selectors/collections';
+import { buildSortSubmenuItems } from 'utils/collections/sortMenu';
 import {
   canCollectionItemBeDropped,
   determineCollectionItemDrop,
@@ -73,7 +75,7 @@ import useKeybinding from 'hooks/useKeybinding';
 import useKeybindingDisplayText from 'hooks/useKeybindingDisplayText';
 import useSidebarSelectionClick from 'hooks/useSidebarSelectionClick';
 import { startBlockedDragTracking } from 'utils/dragBlockedCursor';
-import { clearSidebarSelection } from 'providers/ReduxStore/slices/collections/index';
+import { clearSidebarSelection, setItemSortOrder } from 'providers/ReduxStore/slices/collections/index';
 
 const CollectionItemRow = ({
   item,
@@ -109,6 +111,7 @@ const CollectionItemRow = ({
   const activeWorkspaceUid = useSelector((state) => state.workspaces.activeWorkspaceUid);
   const activeWorkspace = workspaces?.find((w) => w.uid === activeWorkspaceUid);
   const collectionSortOrder = useSelector((state) => state.collections.collectionSortOrder);
+  const itemSortOrders = useSelector(selectItemSortOrders);
   const dispatch = useDispatch();
 
   const multiDragItems = isMultiSelected ? multiDragItemsForSelection : null;
@@ -522,6 +525,16 @@ const CollectionItemRow = ({
 
     if (isFolder) {
       items.push({
+        id: 'sort',
+        leftSection: IconArrowsSort,
+        label: 'Sort by',
+        submenu: buildSortSubmenuItems({
+          activeOrder: itemSortOrders[item.uid] || 'inherit',
+          includeInherit: true,
+          onSelect: (order) => dispatch(setItemSortOrder({ uid: item.uid, order }))
+        })
+      });
+      items.push({
         id: 'ignore',
         leftSection: IconEyeOff,
         label: 'Ignore',
@@ -816,9 +829,9 @@ const CollectionItemRow = ({
                 {item.name}
               </span>
               <InvalidFilesBadge count={invalidItemCount} collectionUid={collectionUid} rowUid={item.uid} />
-              <TimeAgo timestamp={updatedAt} />
             </div>
           </div>
+          <TimeAgo timestamp={updatedAt} />
           {!isDragging && !isMultiSelected && (
             <div className="pr-2 collection-actions">
               <MenuDropdown

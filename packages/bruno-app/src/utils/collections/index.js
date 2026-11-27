@@ -2218,7 +2218,50 @@ export const buildSidebarEntries = ({ collections = [], workspaces = [], activeW
     return [...entries].sort((a, b) => -sidebarEntryCollator.compare(getSidebarEntryName(a), getSidebarEntryName(b)));
   }
 
+  if (collectionSortOrder === 'lastModifiedDesc' || collectionSortOrder === 'lastModifiedAsc') {
+    const dir = collectionSortOrder === 'lastModifiedDesc' ? -1 : 1;
+    return [...entries].sort((a, b) => {
+      const tsA = a.kind === 'loaded' ? getCollectionUpdatedAt(a.collection) : null;
+      const tsB = b.kind === 'loaded' ? getCollectionUpdatedAt(b.collection) : null;
+      if (tsA == null && tsB == null) return sidebarEntryCollator.compare(getSidebarEntryName(a), getSidebarEntryName(b));
+      if (tsA == null) return 1;
+      if (tsB == null) return -1;
+      if (tsA !== tsB) return (tsA - tsB) * dir;
+      return sidebarEntryCollator.compare(getSidebarEntryName(a), getSidebarEntryName(b));
+    });
+  }
+
   return entries;
+};
+
+/**
+ * Sorts a list of sibling items (folders, apps, or requests) according to the given sidebar sort order.
+ */
+export const sortCollectionItemsByOrder = (items = [], sortOrder = 'default', { isFolders = false } = {}) => {
+  if (!Array.isArray(items) || items.length <= 1) return [...(items || [])];
+
+  if (sortOrder === 'alphabetical') {
+    return [...items].sort((a, b) => sidebarEntryCollator.compare(a.name || '', b.name || ''));
+  }
+
+  if (sortOrder === 'reverseAlphabetical') {
+    return [...items].sort((a, b) => -sidebarEntryCollator.compare(a.name || '', b.name || ''));
+  }
+
+  if (sortOrder === 'lastModifiedDesc' || sortOrder === 'lastModifiedAsc') {
+    const dir = sortOrder === 'lastModifiedDesc' ? -1 : 1;
+    return [...items].sort((a, b) => {
+      const tsA = getItemUpdatedAt(a);
+      const tsB = getItemUpdatedAt(b);
+      if (tsA == null && tsB == null) return sidebarEntryCollator.compare(a.name || '', b.name || '');
+      if (tsA == null) return 1;
+      if (tsB == null) return -1;
+      if (tsA !== tsB) return (tsA - tsB) * dir;
+      return sidebarEntryCollator.compare(a.name || '', b.name || '');
+    });
+  }
+
+  return isFolders ? sortByNameThenSequence(items) : [...items].sort((a, b) => a.seq - b.seq);
 };
 
 /**
@@ -2229,20 +2272,36 @@ export const buildSidebarEntries = ({ collections = [], workspaces = [], activeW
  * @param {string} options.searchText
  * @returns {string[]}
  */
-export const getVisibleSidebarUidsInOrder = ({ sidebarEntries = [], searchText = '' }) => {
+export const getVisibleSidebarUidsInOrder = ({
+  sidebarEntries = [],
+  searchText = '',
+  collectionSortOrder = 'default',
+  itemSortOrders = {}
+}) => {
   const hasSearchText = Boolean(searchText && searchText.trim().length);
   const uids = [];
 
-  const visitItems = (items = []) => {
-    const folderItems = sortByNameThenSequence(filter(items, (i) => isItemAFolder(i) && !i.isTransient));
-    const appItems = [...filter(items, (i) => i.type === 'app' && !i.isTransient)].sort((a, b) => a.seq - b.seq);
-    const requestItems = [...filter(items, (i) => isItemARequest(i) && !i.isTransient)].sort((a, b) => a.seq - b.seq);
+  const visitItems = (items = [], parentUid, inheritedSortOrder) => {
+    const effectiveSortOrder = (parentUid && itemSortOrders[parentUid]) || inheritedSortOrder || collectionSortOrder || 'default';
+    const folderItems = sortCollectionItemsByOrder(
+      filter(items, (i) => isItemAFolder(i) && !i.isTransient),
+      effectiveSortOrder,
+      { isFolders: true }
+    );
+    const appItems = sortCollectionItemsByOrder(
+      filter(items, (i) => i.type === 'app' && !i.isTransient),
+      effectiveSortOrder
+    );
+    const requestItems = sortCollectionItemsByOrder(
+      filter(items, (i) => isItemARequest(i) && !i.isTransient),
+      effectiveSortOrder
+    );
 
     folderItems.forEach((folder) => {
       if (hasSearchText && !doesFolderHaveItemsMatchSearchText(folder, searchText)) return;
       uids.push(folder.uid);
       if (hasSearchText || !folder.collapsed) {
-        visitItems(folder.items);
+        visitItems(folder.items, folder.uid, effectiveSortOrder);
       }
     });
 
@@ -2267,7 +2326,7 @@ export const getVisibleSidebarUidsInOrder = ({ sidebarEntries = [], searchText =
     if (hasSearchText && !doesCollectionHaveItemsMatchingSearchText(collection, searchText)) return;
     uids.push(collection.uid);
     if (hasSearchText || !collection.collapsed) {
-      visitItems(collection.items);
+      visitItems(collection.items, collection.uid, collectionSortOrder);
     }
   });
 

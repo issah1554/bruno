@@ -21,6 +21,7 @@ import { sortCollections } from 'providers/ReduxStore/slices/collections/index';
 import { savePreferences, setIsCreatingCollection, setIsOpeningCollection, toggleSidebarSearch } from 'providers/ReduxStore/slices/app';
 import { normalizePath } from 'utils/common/path';
 import { isScratchCollection, flattenItems, isItemTransientRequest } from 'utils/collections';
+import { buildSortSubmenuItems } from 'utils/collections/sortMenu';
 import { selectCollections, selectCollectionSortOrder, selectActiveWorkspace } from 'src/selectors/collections';
 import { sanitizeName } from 'utils/common/regex';
 import filter from 'lodash/filter';
@@ -272,11 +273,12 @@ const CollectionsSection = () => {
   const actionsDropdownItems = [
     {
       id: 'sort',
-      leftSection: getSortIcon(),
-      label: getSortLabel(),
-      onClick: () => {
-        handleSortCollections();
-      }
+      leftSection: IconArrowsSort,
+      label: 'Sort by',
+      submenu: buildSortSubmenuItems({
+        activeOrder: collectionSortOrder,
+        onSelect: (order) => dispatch(sortCollections({ order }))
+      })
     },
     {
       id: 'close-all',

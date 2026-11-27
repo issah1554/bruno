@@ -55,9 +55,10 @@ const TimeAgo = ({ timestamp, className = '' }) => {
 
   return (
     <span
-      className={`ml-auto pl-1.5 flex-shrink-0 select-none ${className}`}
+      className={`sidebar-time-ago pl-1.5 flex-shrink-0 select-none text-left tabular-nums ${className}`}
       style={{
         fontSize: '11px',
+        minWidth: '30px',
         color: theme.colors.text.muted
       }}
       title={new Date(timestamp).toLocaleString()}

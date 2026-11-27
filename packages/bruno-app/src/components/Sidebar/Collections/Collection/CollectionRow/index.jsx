@@ -22,10 +22,11 @@ import {
   IconBook,
   IconServer,
   IconFileArrowRight,
-  IconAppWindow
+  IconAppWindow,
+  IconArrowsSort
 } from '@tabler/icons';
 import OpenAPISyncIcon from 'components/Icons/OpenAPISync';
-import { toggleCollection, collapseFullCollection, clearSidebarSelection } from 'providers/ReduxStore/slices/collections';
+import { toggleCollection, collapseFullCollection, clearSidebarSelection, setItemSortOrder } from 'providers/ReduxStore/slices/collections';
 import { mountCollection, moveCollectionAndPersist, handleMultipleCollectionItemsDrop, pasteItem, showInFolder, saveCollectionSecurityConfig } from 'providers/ReduxStore/slices/collections/actions';
 import { useDispatch, useSelector, useStore } from 'react-redux';
 import { addTab, makeTabPermanent } from 'providers/ReduxStore/slices/tabs';
@@ -39,6 +40,8 @@ import MoveToWorkspace from '../MoveToWorkspace';
 import { isPathExternalToBasePath } from 'utils/common/path';
 import { doesCollectionHaveItemsMatchingSearchText } from 'utils/collections/search';
 import { getSortedDraggedItems, countInvalidItems, getCollectionUpdatedAt } from 'utils/collections';
+import { buildSortSubmenuItems } from 'utils/collections/sortMenu';
+import { selectItemSortOrders } from 'src/selectors/collections';
 import TimeAgo from '../../TimeAgo';
 import { isTabForItemActive } from 'src/selectors/tab';
 
@@ -97,6 +100,7 @@ const CollectionRow = ({ collection, searchText, openBulkMenu, children, isColle
   );
   const workspaces = useSelector((state) => state.workspaces.workspaces);
   const collectionSortOrder = useSelector((state) => state.collections.collectionSortOrder);
+  const itemSortOrders = useSelector(selectItemSortOrders);
   const store = useStore();
   const isMoveToWorkspaceVisible = isPathExternalToBasePath(activeWorkspace?.pathname, collection.pathname);
 
@@ -439,6 +443,16 @@ const CollectionRow = ({ collection, searchText, openBulkMenu, children, isColle
       label: 'OpenAPI',
       onClick: openOpenAPISyncTab
     },
+    {
+      id: 'sort',
+      leftSection: IconArrowsSort,
+      label: 'Sort by',
+      submenu: buildSortSubmenuItems({
+        activeOrder: itemSortOrders[collection.uid] || 'inherit',
+        includeInherit: true,
+        onSelect: (order) => dispatch(setItemSortOrder({ uid: collection.uid, order }))
+      })
+    },
     ...(hasCopiedItems
       ? [
           {
@@ -605,8 +619,9 @@ const CollectionRow = ({ collection, searchText, openBulkMenu, children, isColle
             {collection.name}
           </div>
           <InvalidFilesBadge count={invalidItemCount} collectionUid={collection.uid} rowUid={collection.uid} />
-          {isLoading ? <IconLoader2 className="animate-spin flex-shrink-0 mx-1 ml-auto" size={18} strokeWidth={1.5} /> : <TimeAgo timestamp={updatedAt} />}
+          {isLoading ? <IconLoader2 className="animate-spin flex-shrink-0 mx-1 ml-auto" size={18} strokeWidth={1.5} /> : null}
         </div>
+        {!isLoading && <TimeAgo timestamp={updatedAt} />}
         {!isDragging && !isMultiSelected && (
           <div>
             <div className="pr-2">

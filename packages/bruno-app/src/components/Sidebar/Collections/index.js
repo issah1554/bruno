@@ -14,7 +14,7 @@ import useBulkActionsMenu from 'hooks/useBulkActionsMenu';
 import useDebounce from 'hooks/useDebounce';
 import useSidebarAutoReveal from 'hooks/useSidebarAutoReveal';
 import BulkActionsMenu from 'components/Sidebar/Collections/BulkActionsMenu';
-import { selectCollections, selectCollectionSortOrder, selectSelectedSidebarUids } from 'src/selectors/collections';
+import { selectCollections, selectCollectionSortOrder, selectItemSortOrders, selectSelectedSidebarUids } from 'src/selectors/collections';
 
 const isEmptyQuery = (value) => typeof value === 'string' && value.trim() === '';
 
@@ -24,6 +24,7 @@ const Collections = ({ showSearch, isCreatingCollection, onCreateClick, onDismis
   const debouncedSearchText = useDebounce(trimmedSearchText, 300, { shouldSkipDebounce: isEmptyQuery });
   const collections = useSelector(selectCollections);
   const collectionSortOrder = useSelector(selectCollectionSortOrder);
+  const itemSortOrders = useSelector(selectItemSortOrders);
   const selectedSidebarUids = useSelector(selectSelectedSidebarUids);
   const workspaces = useSelector((state) => state.workspaces.workspaces);
   const activeWorkspaceUid = useSelector((state) => state.workspaces.activeWorkspaceUid);
@@ -46,8 +47,8 @@ const Collections = ({ showSearch, isCreatingCollection, onCreateClick, onDismis
 
   // Flatten the tree into ordered rows. itemsByUid / collectionsByUid resolve a row's live object.
   const { rows, itemsByUid, collectionsByUid, rowIndexByItemUid, rowIndexByCollectionUid } = useMemo(
-    () => flattenSidebarTree(sidebarEntries, { searchText: debouncedSearchText }),
-    [sidebarEntries, debouncedSearchText]
+    () => flattenSidebarTree(sidebarEntries, { searchText: debouncedSearchText, collectionSortOrder, itemSortOrders }),
+    [sidebarEntries, debouncedSearchText, collectionSortOrder, itemSortOrders]
   );
 
   // Ghost rows carry only path/name. GitRemoteCollectionRow needs the full entry (for `remote`).

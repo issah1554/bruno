@@ -14,7 +14,9 @@ const { ipcRenderer } = window;
 const COLLECTION_SORT_ORDER_BY_WORKSPACE_SORTING = {
   default: 'default',
   alphabetical: 'alphabetical',
-  reverseAlphabetical: 'reverseAlphabetical'
+  reverseAlphabetical: 'reverseAlphabetical',
+  lastModifiedDesc: 'lastModifiedDesc',
+  lastModifiedAsc: 'lastModifiedAsc'
 };
 
 const normalizeCollectionSortOrder = (sortOrder) => {
