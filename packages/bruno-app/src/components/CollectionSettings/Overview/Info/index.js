@@ -1,8 +1,13 @@
-import React from 'react';
-import { getTotalRequestCountInCollection } from 'utils/collections/';
+import React, { useMemo, useRef, useState } from 'react';
+import {
+  getTotalRequestCountInCollection,
+  getRequestCountsByMethodInCollection,
+  areItemsLoading,
+  getItemsLoadStats,
+  getCollectionVersion,
+  countInvalidItems
+} from 'utils/collections/index';
 import { IconFolder, IconWorld, IconApi, IconShare, IconBook, IconTag } from '@tabler/icons';
-import { areItemsLoading, getItemsLoadStats, getCollectionVersion, countInvalidItems } from 'utils/collections/index';
-import { useRef, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import ShareCollection from 'components/ShareCollection/index';
 import GenerateDocumentation from 'components/Sidebar/Collections/Collection/GenerateDocumentation';
@@ -15,6 +20,7 @@ import Migration from '../Migration';
 const Info = ({ collection }) => {
   const dispatch = useDispatch();
   const totalRequestsInCollection = getTotalRequestCountInCollection(collection);
+  const methodCounts = useMemo(() => getRequestCountsByMethodInCollection(collection), [collection]);
   const invalidItemCount = countInvalidItems(collection.items);
 
   const isCollectionLoading = areItemsLoading(collection);
@@ -142,16 +148,43 @@ const Info = ({ collection }) => {
             </div>
             <div className="ml-4">
               <div className="font-medium">Requests</div>
-              <div className="mt-1 text-muted">
-                {
-                  isCollectionLoading ? `${totalItems - itemsLoadingCount} out of ${totalItems} requests in the collection loaded` : `${totalRequestsInCollection} request${totalRequestsInCollection !== 1 ? 's' : ''} in collection`
-                }
-                {invalidItemCount > 0 ? (
-                  <span data-testid="info-invalid-files-count">
-                    {' '}· {invalidItemCount} invalid
+              {isCollectionLoading ? (
+                <div className="mt-1 text-muted">
+                  {`${totalItems - itemsLoadingCount} out of ${totalItems} requests in the collection loaded`}
+                  {invalidItemCount > 0 ? (
+                    <span data-testid="info-invalid-files-count">
+                      {' '}· {invalidItemCount} invalid
+                    </span>
+                  ) : null}
+                </div>
+              ) : methodCounts.length > 0 ? (
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-muted" data-testid="info-request-method-counts">
+                  <span>
+                    <span className="method-count-label method-all">ALL</span>{' '}
+                    <span>{totalRequestsInCollection}</span>
                   </span>
-                ) : null}
-              </div>
+                  {methodCounts.map(({ method, count }) => (
+                    <span key={method}>
+                      <span className={`method-count-label method-${method.toLowerCase()}`}>{method}</span>{' '}
+                      <span>{count}</span>
+                    </span>
+                  ))}
+                  {invalidItemCount > 0 ? (
+                    <span data-testid="info-invalid-files-count">
+                      · {invalidItemCount} invalid
+                    </span>
+                  ) : null}
+                </div>
+              ) : (
+                <div className="mt-1 text-muted">
+                  0 requests in collection
+                  {invalidItemCount > 0 ? (
+                    <span data-testid="info-invalid-files-count">
+                      {' '}· {invalidItemCount} invalid
+                    </span>
+                  ) : null}
+                </div>
+              )}
             </div>
           </div>
 

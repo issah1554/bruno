@@ -38,7 +38,8 @@ import RemoveCollections from '../RemoveCollections';
 import MoveToWorkspace from '../MoveToWorkspace';
 import { isPathExternalToBasePath } from 'utils/common/path';
 import { doesCollectionHaveItemsMatchingSearchText } from 'utils/collections/search';
-import { getSortedDraggedItems, countInvalidItems } from 'utils/collections';
+import { getSortedDraggedItems, countInvalidItems, getCollectionUpdatedAt } from 'utils/collections';
+import TimeAgo from '../../TimeAgo';
 import { isTabForItemActive } from 'src/selectors/tab';
 
 import RenameCollection from '../RenameCollection';
@@ -78,6 +79,7 @@ const CollectionRow = ({ collection, searchText, openBulkMenu, children, isColle
   const dispatch = useDispatch();
   const isLoading = collection.isLoading;
   const invalidItemCount = useMemo(() => countInvalidItems(collection.items), [collection.items]);
+  const updatedAt = useMemo(() => getCollectionUpdatedAt(collection), [collection]);
   const collectionRef = useRef(null);
 
   const selectIsCollectionFocused = useMemo(() => isTabForItemActive({ itemUid: collection.uid }), [collection.uid]);
@@ -603,7 +605,7 @@ const CollectionRow = ({ collection, searchText, openBulkMenu, children, isColle
             {collection.name}
           </div>
           <InvalidFilesBadge count={invalidItemCount} collectionUid={collection.uid} rowUid={collection.uid} />
-          {isLoading ? <IconLoader2 className="animate-spin flex-shrink-0 mx-1 ml-auto" size={18} strokeWidth={1.5} /> : null}
+          {isLoading ? <IconLoader2 className="animate-spin flex-shrink-0 mx-1 ml-auto" size={18} strokeWidth={1.5} /> : <TimeAgo timestamp={updatedAt} />}
         </div>
         {!isDragging && !isMultiSelected && (
           <div>

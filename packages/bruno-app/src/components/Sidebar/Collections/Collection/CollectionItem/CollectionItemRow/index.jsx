@@ -59,8 +59,10 @@ import {
   findParentItemInCollection,
   getSortedDraggedItems,
   isCollectionItemCollapsed,
-  countInvalidItems
+  countInvalidItems,
+  getItemUpdatedAt
 } from 'utils/collections/index';
+import TimeAgo from '../../../TimeAgo';
 import { getRevealInFolderLabel } from 'utils/common/platform';
 import CreateExampleModal from 'components/ResponseExample/CreateExampleModal';
 import { openDevtoolsAndSwitchToTerminal } from 'utils/terminal';
@@ -133,6 +135,7 @@ const CollectionItemRow = ({
   const itemIsCollapsed = hasSearchText ? false : isCollectionItemCollapsed(item);
   const isFolder = isItemAFolder(item);
   const invalidItemCount = useMemo(() => (isFolder ? countInvalidItems(item.items) : 0), [isFolder, item.items]);
+  const updatedAt = useMemo(() => getItemUpdatedAt(item), [item]);
 
   const isCloneable = isFolder || isItemARequest(item) || item.type === 'app';
 
@@ -813,6 +816,7 @@ const CollectionItemRow = ({
                 {item.name}
               </span>
               <InvalidFilesBadge count={invalidItemCount} collectionUid={collectionUid} rowUid={item.uid} />
+              <TimeAgo timestamp={updatedAt} />
             </div>
           </div>
           {!isDragging && !isMultiSelected && (

@@ -1327,6 +1327,45 @@ export const getTotalRequestCountInCollection = (collection) => {
   return count;
 };
 
+const METHOD_DISPLAY_ORDER = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS', 'GQL', 'GRPC', 'WS'];
+
+export const getRequestCountsByMethodInCollection = (collection) => {
+  const counts = {};
+
+  const walk = (items) => {
+    each(items, (item) => {
+      if (isItemARequest(item) && !item.isTransient) {
+        let key;
+        if (item.type === 'grpc-request') {
+          key = 'GRPC';
+        } else if (item.type === 'ws-request') {
+          key = 'WS';
+        } else if (item.type === 'graphql-request') {
+          key = 'GQL';
+        } else {
+          key = (item.request?.method || 'GET').toUpperCase();
+        }
+        counts[key] = (counts[key] || 0) + 1;
+      } else if (isItemAFolder(item)) {
+        walk(item.items);
+      }
+    });
+  };
+
+  walk(collection?.items);
+
+  return Object.entries(counts)
+    .map(([method, count]) => ({ method, count }))
+    .sort((a, b) => {
+      const idxA = METHOD_DISPLAY_ORDER.indexOf(a.method);
+      const idxB = METHOD_DISPLAY_ORDER.indexOf(b.method);
+      if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+      if (idxA !== -1) return -1;
+      if (idxB !== -1) return 1;
+      return a.method.localeCompare(b.method);
+    });
+};
+
 const getVariablesByScope = (collection, item) => {
   if (!collection) {
     return {};
@@ -2748,4 +2787,44 @@ export const getSortedDraggedItems = ({
   });
 
   return draggedItems;
+};
+
+/**
+ * Returns the most recent updatedAt timestamp (epoch ms) for an item.
+ * For folders, recursively computes the maximum across all nested items.
+ */
+export const getItemUpdatedAt = (item) => {
+  if (!item) return null;
+  let maxTs = typeof item.updatedAt === 'number' ? item.updatedAt : null;
+
+  if (item.type === 'folder' && Array.isArray(item.items)) {
+    for (const child of item.items) {
+      const childTs = getItemUpdatedAt(child);
+      if (childTs != null && (maxTs == null || childTs > maxTs)) {
+        maxTs = childTs;
+      }
+    }
+  }
+
+  return maxTs;
+};
+
+/**
+ * Returns the most recent updatedAt timestamp (epoch ms) for a collection
+ * across its root and all nested items.
+ */
+export const getCollectionUpdatedAt = (collection) => {
+  if (!collection) return null;
+  let maxTs = typeof collection.updatedAt === 'number' ? collection.updatedAt : null;
+
+  if (Array.isArray(collection.items)) {
+    for (const item of collection.items) {
+      const itemTs = getItemUpdatedAt(item);
+      if (itemTs != null && (maxTs == null || itemTs > maxTs)) {
+        maxTs = itemTs;
+      }
+    }
+  }
+
+  return maxTs;
 };

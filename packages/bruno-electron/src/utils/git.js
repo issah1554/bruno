@@ -1806,6 +1806,59 @@ const getGitGraph = async (gitRootPath, branchName, limit = 50) => {
   }
 };
 
+const getCollectionFileCommitTimes = async (collectionPath) => {
+  const gitRootPath = getCollectionGitRootPath(collectionPath);
+  if (!gitRootPath) return null;
+
+  try {
+    const git = getSimpleGitInstanceForPath(gitRootPath);
+    const toPosix = (p) => p.split(path.sep).join('/');
+    const relCollection = toPosix(path.relative(gitRootPath, collectionPath));
+    const prefix = relCollection && relCollection !== '.' ? `${relCollection}/` : '';
+    const pathspec = relCollection && relCollection !== '.' ? relCollection : '.';
+
+    const toCollectionRel = (gitRelPath) => {
+      const cleaned = gitRelPath.trim().replace(/^"(.*)"$/, '$1');
+      if (!prefix) return cleaned;
+      if (!cleaned.startsWith(prefix)) return null;
+      return cleaned.slice(prefix.length);
+    };
+
+    const dirtyPaths = new Set();
+    const statusRaw = await git.raw(['status', '--porcelain', '--', pathspec]);
+    for (const line of statusRaw.split(/\r?\n/)) {
+      if (!line || line.length < 4) continue;
+      let filePart = line.slice(3).trim();
+      if (filePart.includes(' -> ')) {
+        filePart = filePart.split(' -> ').pop();
+      }
+      const rel = toCollectionRel(filePart);
+      if (rel) dirtyPaths.add(rel);
+    }
+
+    const commitTimes = new Map();
+    const logRaw = await git.raw(['log', '--format=__BRUNO_COMMIT__%ct', '--name-only', '-n', '500', '--', pathspec]);
+    let currentTs = null;
+    for (const line of logRaw.split(/\r?\n/)) {
+      if (!line) continue;
+      if (line.startsWith('__BRUNO_COMMIT__')) {
+        const sec = Number(line.slice('__BRUNO_COMMIT__'.length).trim());
+        currentTs = Number.isFinite(sec) ? sec * 1000 : null;
+        continue;
+      }
+      if (currentTs == null) continue;
+      const rel = toCollectionRel(line);
+      if (rel && !commitTimes.has(rel)) {
+        commitTimes.set(rel, currentTs);
+      }
+    }
+
+    return { dirtyPaths, commitTimes };
+  } catch (err) {
+    return null;
+  }
+};
+
 module.exports = {
   getCollectionGitRootPath,
   getCollectionGitRepoUrl,
@@ -1858,5 +1911,6 @@ module.exports = {
   getFileContentAtCommit,
   getFileContentForVisualDiff,
   getWorkingFileContentForVisualDiff,
-  getStashFileContentForVisualDiff
+  getStashFileContentForVisualDiff,
+  getCollectionFileCommitTimes
 };

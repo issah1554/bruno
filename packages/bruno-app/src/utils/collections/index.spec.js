@@ -3,6 +3,7 @@ import {
   mergeHeaders,
   transformRequestToSaveToFilesystem,
   getCollectionItemCounts,
+  getRequestCountsByMethodInCollection,
   countInvalidItems,
   getVariableScope,
   isVariableSecret,
@@ -191,6 +192,42 @@ describe('getCollectionItemCounts', () => {
   it('returns zero counts for empty or missing items', () => {
     expect(getCollectionItemCounts([])).toEqual({ folderCount: 0, requestCount: 0 });
     expect(getCollectionItemCounts(undefined)).toEqual({ folderCount: 0, requestCount: 0 });
+  });
+});
+
+describe('getRequestCountsByMethodInCollection', () => {
+  it('counts requests by HTTP method and protocol in display order, skipping transient items', () => {
+    const collection = {
+      items: [
+        { type: 'http-request', request: { method: 'post' } },
+        { type: 'http-request', request: { method: 'GET' } },
+        { type: 'http-request', request: { method: 'GET' }, isTransient: true },
+        {
+          type: 'folder',
+          items: [
+            { type: 'http-request', request: { method: 'PATCH' } },
+            { type: 'http-request', request: { method: 'GET' } },
+            { type: 'graphql-request', request: { method: 'POST' } },
+            { type: 'grpc-request', request: {} },
+            { type: 'ws-request', request: {} }
+          ]
+        }
+      ]
+    };
+
+    expect(getRequestCountsByMethodInCollection(collection)).toEqual([
+      { method: 'GET', count: 2 },
+      { method: 'POST', count: 1 },
+      { method: 'PATCH', count: 1 },
+      { method: 'GQL', count: 1 },
+      { method: 'GRPC', count: 1 },
+      { method: 'WS', count: 1 }
+    ]);
+  });
+
+  it('returns empty array for empty or missing collection', () => {
+    expect(getRequestCountsByMethodInCollection({ items: [] })).toEqual([]);
+    expect(getRequestCountsByMethodInCollection(null)).toEqual([]);
   });
 });
 

@@ -117,7 +117,18 @@ const ensureFolder = (collectionPath, items, segments, uidFor) => {
   return { cursor, folder: last };
 };
 
-const buildRequestNode = (absolutePath, basename, entry, uidOverrides, uidFor) => {
+const resolveUpdatedAt = (relativePath, entry, gitTimestamps) => {
+  if (gitTimestamps && relativePath) {
+    const posixRel = posixifyPath(relativePath);
+    if (!gitTimestamps.dirtyPaths?.has(posixRel)) {
+      const commitTime = gitTimestamps.commitTimes?.get(posixRel);
+      if (commitTime != null) return commitTime;
+    }
+  }
+  return entry?.mtimeMs ?? null;
+};
+
+const buildRequestNode = (absolutePath, basename, entry, uidOverrides, uidFor, updatedAt = null) => {
   const uid = uidOverrides?.get(absolutePath) || uidFor(absolutePath);
   const data = entry.data || {};
   hydrateRequestUuids(data, uid, absolutePath);
@@ -135,6 +146,7 @@ const buildRequestNode = (absolutePath, basename, entry, uidOverrides, uidFor) =
     size: sizeInMB(entry.raw ? Buffer.byteLength(entry.raw, 'utf8') : 0),
     filename: basename,
     pathname: absolutePath,
+    updatedAt: updatedAt ?? entry?.mtimeMs ?? null,
     draft: null,
     partial: false,
     loading: false,
@@ -159,13 +171,15 @@ const buildTree = (collectionPath, parserResults, options = {}) => {
   const uidOverrides = options.uidOverrides;
   const uidFor = options.uidFor || idForAbsolutePath;
   const transientEntries = options.transientEntries || [];
+  const gitTimestamps = options.gitTimestamps || null;
 
   const tree = {
     pathname: collectionPath,
     brunoConfig: null,
     root: null,
     items: [],
-    environments: []
+    environments: [],
+    updatedAt: null
   };
 
   const folderRoots = new Map();
@@ -177,7 +191,15 @@ const buildTree = (collectionPath, parserResults, options = {}) => {
 
     if (cls.type === 'config') {
       tree.brunoConfig = entry.error ? null : entry.data;
+      const ts = resolveUpdatedAt(relativePath, entry, gitTimestamps);
+      if (ts != null && (tree.updatedAt == null || ts > tree.updatedAt)) {
+        tree.updatedAt = ts;
+      }
     } else if (cls.type === 'collection') {
+      const ts = resolveUpdatedAt(relativePath, entry, gitTimestamps);
+      if (ts != null && (tree.updatedAt == null || ts > tree.updatedAt)) {
+        tree.updatedAt = ts;
+      }
       if (!entry.error) {
         const data = entry.data;
         if (data && typeof data === 'object' && 'collectionRoot' in data && 'brunoConfig' in data) {
@@ -204,13 +226,14 @@ const buildTree = (collectionPath, parserResults, options = {}) => {
   for (const { relativePath, entry } of requests) {
     const segments = path.dirname(relativePath).split(path.sep).filter((s) => s && s !== '.');
     const { cursor } = ensureFolder(collectionPath, tree.items, segments, uidFor);
-    const buildNode = buildRequestNode;
-    cursor.push(buildNode(
+    const updatedAt = resolveUpdatedAt(relativePath, entry, gitTimestamps);
+    cursor.push(buildRequestNode(
       path.join(collectionPath, relativePath),
       path.basename(relativePath),
       entry,
       uidOverrides,
-      uidFor
+      uidFor,
+      updatedAt
     ));
   }
 
@@ -221,6 +244,14 @@ const buildTree = (collectionPath, parserResults, options = {}) => {
     const meta = entry.data?.meta || {};
     if (meta.name) folder.name = meta.name;
     if (isSeqValid(meta.seq)) folder.seq = meta.seq;
+    const folderFileRel = path.join(dirRel, entry.format === 'yml' ? 'folder.yml' : 'folder.bru');
+    // Match the exact key in parserResults if possible (folder.bru or folder.yml)
+    const matchedRel = parserResults.has(path.join(dirRel, 'folder.yml'))
+      ? path.join(dirRel, 'folder.yml')
+      : parserResults.has(path.join(dirRel, 'folder.bru'))
+        ? path.join(dirRel, 'folder.bru')
+        : folderFileRel;
+    folder.updatedAt = resolveUpdatedAt(matchedRel, entry, gitTimestamps);
     if (!entry.error) {
       hydrateRequestUuids(entry.data, folder.uid, folder.pathname);
       folder.root = entry.data;

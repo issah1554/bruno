@@ -114,3 +114,41 @@ describe('buildTree — uid hydration', () => {
     expect(second.request.body.ws[0].uid).not.toEqual(first.request.body.ws[0].uid);
   });
 });
+
+describe('buildTree — updatedAt resolution', () => {
+  it('uses git commit timestamp for clean tracked files and mtimeMs for dirty or untracked files', () => {
+    const cleanRel = path.join('auth', 'login.bru');
+    const dirtyRel = path.join('auth', 'register.bru');
+    const entries = new Map([
+      [cleanRel, { data: { name: 'Login', type: 'http-request', request: {} }, raw: '', mtimeMs: 2000 }],
+      [dirtyRel, { data: { name: 'Register', type: 'http-request', request: {} }, raw: '', mtimeMs: 3000 }],
+      ['collection.bru', { data: {}, raw: '', mtimeMs: 1500 }]
+    ]);
+
+    const gitTimestamps = {
+      dirtyPaths: new Set(['auth/register.bru']),
+      commitTimes: new Map([
+        ['auth/login.bru', 1000],
+        ['auth/register.bru', 900],
+        ['collection.bru', 800]
+      ])
+    };
+
+    const tree = buildTree(COLLECTION_PATH, entries, { gitTimestamps });
+    const authFolder = tree.items.find((i) => i.type === 'folder' && i.name === 'auth');
+    const login = authFolder.items.find((i) => i.name === 'Login');
+    const register = authFolder.items.find((i) => i.name === 'Register');
+
+    expect(tree.updatedAt).toBe(800);
+    expect(login.updatedAt).toBe(1000);
+    expect(register.updatedAt).toBe(3000);
+  });
+
+  it('falls back to mtimeMs when gitTimestamps is null', () => {
+    const entries = new Map([
+      ['ping.bru', { data: { name: 'Ping', type: 'http-request', request: {} }, raw: '', mtimeMs: 5000 }]
+    ]);
+    const tree = buildTree(COLLECTION_PATH, entries);
+    expect(tree.items[0].updatedAt).toBe(5000);
+  });
+});

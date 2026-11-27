@@ -3,8 +3,8 @@ SELECT relative_path AS relativePath, id, mtime, hash
 FROM file_index_entries
 WHERE collection_path = @collection_path;
 
--- name: file_index_content_for_collection :many
-SELECT relative_path AS relativePath, data, raw
+-- name: file_index_content_for_collection :many :bigints
+SELECT relative_path AS relativePath, data, raw, mtime
 FROM file_index_entries
 WHERE collection_path = @collection_path;
 

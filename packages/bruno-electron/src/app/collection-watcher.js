@@ -32,6 +32,17 @@ const { checkpoint } = require('../utils/benchmark');
 
 const MAX_FILE_SIZE = 2.5 * 1024 * 1024;
 
+const getFileUpdatedAt = (pathname, existingStats) => {
+  if (existingStats?.mtimeMs != null) {
+    return Math.floor(existingStats.mtimeMs);
+  }
+  try {
+    return Math.floor(fs.statSync(pathname).mtimeMs);
+  } catch (_) {
+    return Date.now();
+  }
+};
+
 const environmentSecretsStore = new EnvironmentSecretsStore();
 
 // registered collections stage parsed data into the git-lite snapshot (no-op otherwise)
@@ -274,6 +285,7 @@ const add = async (win, pathname, collectionUid, collectionPath, useWorkerThread
       }
 
       file.data = collectionRoot;
+      file.updatedAt = getFileUpdatedAt(pathname);
       // cache the full parse result (collectionRoot + brunoConfig for yml)
       stageToCache(collectionPath, pathname, parsed);
 
@@ -315,6 +327,7 @@ const add = async (win, pathname, collectionUid, collectionPath, useWorkerThread
       const format = getCollectionFormat(collectionPath);
       const content = fs.readFileSync(pathname, 'utf8');
       file.data = await parseFolder(content, { format });
+      file.updatedAt = getFileUpdatedAt(pathname);
       stageToCache(collectionPath, pathname, file.data);
 
       hydrateCollectionRootWithUuid(file.data);
@@ -339,6 +352,7 @@ const add = async (win, pathname, collectionUid, collectionPath, useWorkerThread
     };
 
     const fileStats = fs.statSync(pathname);
+    file.updatedAt = getFileUpdatedAt(pathname, fileStats);
     const content = fs.readFileSync(pathname, 'utf8');
 
     // If worker thread is not used, we can directly parse the file
@@ -520,6 +534,7 @@ const change = async (win, pathname, collectionUid, collectionPath) => {
       }
 
       file.data = collectionRoot;
+      file.updatedAt = getFileUpdatedAt(pathname);
       // cache the full parse result (collectionRoot + brunoConfig for yml)
       stageToCache(collectionPath, pathname, parsed);
 
@@ -561,6 +576,7 @@ const change = async (win, pathname, collectionUid, collectionPath) => {
       const format = getCollectionFormat(collectionPath);
       const content = fs.readFileSync(pathname, 'utf8');
       file.data = await parseFolder(content, { format });
+      file.updatedAt = getFileUpdatedAt(pathname);
       stageToCache(collectionPath, pathname, file.data);
 
       hydrateCollectionRootWithUuid(file.data);
@@ -587,6 +603,7 @@ const change = async (win, pathname, collectionUid, collectionPath) => {
     try {
       content = fs.readFileSync(pathname, 'utf8');
       fileStats = fs.statSync(pathname);
+      file.updatedAt = getFileUpdatedAt(pathname, fileStats);
 
       if (fileStats.size >= MAX_FILE_SIZE && format === 'bru') {
         // redacted parse — do not write the redacted data through to the cache

@@ -44,7 +44,8 @@ const FILE_DERIVED_REQUEST_FIELDS = [
   'loading',
   'size',
   'error',
-  'isTransient'
+  'isTransient',
+  'updatedAt'
 ];
 
 const FILE_DERIVED_FOLDER_FIELDS = [
@@ -53,7 +54,8 @@ const FILE_DERIVED_FOLDER_FIELDS = [
   'pathname',
   'seq',
   'type',
-  'root'
+  'root',
+  'updatedAt'
 ];
 
 // Derive from the config on disk only — never keep a previous collection.format.
@@ -3084,6 +3086,9 @@ export const collectionsSlice = createSlice({
       if (isCollectionRoot) {
         if (collection) {
           collection.root = mergeRootWithPreservedUids(collection.root, file.data);
+          if (file.updatedAt != null) {
+            collection.updatedAt = file.updatedAt;
+          }
         }
         return;
       }
@@ -3098,6 +3103,9 @@ export const collectionsSlice = createSlice({
           folderItem.root = mergeRootWithPreservedUids(folderItem.root, file.data);
           if (file?.data?.meta?.seq) {
             folderItem.seq = file.data?.meta?.seq;
+          }
+          if (file.updatedAt != null) {
+            folderItem.updatedAt = file.updatedAt;
           }
         }
         return;
@@ -3155,6 +3163,9 @@ export const collectionsSlice = createSlice({
             currentItem.size = file.size;
             currentItem.error = file.error;
             currentItem.isTransient = isTransientFile;
+            if (file.updatedAt != null) {
+              currentItem.updatedAt = file.updatedAt;
+            }
           } else {
             currentSubItems.push({
               uid: file.data.uid,
@@ -3174,7 +3185,8 @@ export const collectionsSlice = createSlice({
               loading: file.loading,
               size: file.size,
               error: file.error,
-              isTransient: isTransientFile
+              isTransient: isTransientFile,
+              updatedAt: file.updatedAt ?? null
             });
           }
         }
@@ -3265,6 +3277,9 @@ export const collectionsSlice = createSlice({
           item.partial = file.partial;
           item.error = file.error;
           item.loading = file.loading;
+          if (file.updatedAt != null) {
+            item.updatedAt = file.updatedAt;
+          }
           if (item.request) {
             if (areItemsTheSameExceptSeqUpdate(item, file.data)) {
               // whenever a user attempts to sort a req within the same folder
@@ -3819,6 +3834,9 @@ export const collectionsSlice = createSlice({
       collection.environments = tree?.environments || [];
       if (tree?.root !== undefined) {
         collection.root = tree.root;
+      }
+      if (tree?.updatedAt !== undefined) {
+        collection.updatedAt = tree.updatedAt;
       }
       if (tree?.brunoConfig) {
         collection.brunoConfig = tree.brunoConfig;

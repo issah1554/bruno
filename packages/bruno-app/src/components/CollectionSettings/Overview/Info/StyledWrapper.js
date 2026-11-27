@@ -70,6 +70,45 @@ const StyledWrapper = styled.div`
       }
     }
   }
+
+  .method-count-label {
+    font-weight: 500;
+    color: ${(props) => props.theme.colors.text.muted};
+
+    &.method-all {
+      color: ${(props) => props.theme.colors.text.purple};
+    }
+    &.method-get {
+      color: ${(props) => props.theme.request.methods.get};
+    }
+    &.method-post {
+      color: ${(props) => props.theme.request.methods.post};
+    }
+    &.method-put {
+      color: ${(props) => props.theme.request.methods.put};
+    }
+    &.method-patch {
+      color: ${(props) => props.theme.request.methods.patch};
+    }
+    &.method-delete {
+      color: ${(props) => props.theme.request.methods.delete};
+    }
+    &.method-head {
+      color: ${(props) => props.theme.request.methods.head};
+    }
+    &.method-options {
+      color: ${(props) => props.theme.request.methods.options};
+    }
+    &.method-gql {
+      color: ${(props) => props.theme.request.gql};
+    }
+    &.method-grpc {
+      color: ${(props) => props.theme.request.grpc};
+    }
+    &.method-ws {
+      color: ${(props) => props.theme.request.ws};
+    }
+  }
 `;
 
 export default StyledWrapper;

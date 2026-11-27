@@ -79,7 +79,8 @@ class FileIndex {
     const map = new Map();
     for (const row of rows) {
       if (isDenied(posixifyPath(row.relativePath), denylist)) continue;
-      map.set(row.relativePath, { data: JSON.parse(row.data), raw: row.raw });
+      const mtimeMs = row.mtime != null ? Number(BigInt(row.mtime) / 1000000n) : null;
+      map.set(row.relativePath, { data: JSON.parse(row.data), raw: row.raw, mtimeMs });
     }
     return map;
   }

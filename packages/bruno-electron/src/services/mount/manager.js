@@ -201,10 +201,11 @@ class MountManager {
         const result = parsed.get(e.relativePath);
         if (!result) continue;
         if (result.error) {
-          entry.state.set(e.relativePath, { data: result.data, error: result.error, raw: result.raw });
+          entry.state.set(e.relativePath, { data: result.data, error: result.error, raw: result.raw, mtimeMs: Date.now() });
           continue;
         }
-        entry.state.set(e.relativePath, { data: result.data, raw: result.raw });
+        const mtimeMs = result.mtime != null ? Number(BigInt(result.mtime) / 1000000n) : Date.now();
+        entry.state.set(e.relativePath, { data: result.data, raw: result.raw, mtimeMs });
         this.#getIndex().stage(entry.collectionPath, {
           op: 'add',
           relativePath: e.relativePath,
@@ -223,7 +224,9 @@ class MountManager {
 
   async #emitTree(collectionUid, entry) {
     const { getRequestUid } = require('../../cache/requestUids');
-    const tree = buildTree(entry.collectionPath, entry.state, { uidFor: getRequestUid });
+    const { getCollectionFileCommitTimes } = require('../../utils/git');
+    const gitTimestamps = await getCollectionFileCommitTimes(entry.collectionPath).catch(() => null);
+    const tree = buildTree(entry.collectionPath, entry.state, { uidFor: getRequestUid, gitTimestamps });
     await sendTree(collectionUid, entry.collectionPath, tree, entry.emit);
   }
 
